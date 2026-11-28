@@ -37,3 +37,5 @@ replay_pid*
 target/
 # maven-shade-plugin byproduct
 dependency-reduced-pom.xml
+# versions-maven-plugin byproduct
+pom.xml.versionsBackup
