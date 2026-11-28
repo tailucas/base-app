@@ -80,7 +80,7 @@ RUN chown -R app:app "${HOME}/"
 WORKDIR "$APP_DIR"
 # configuration
 COPY config ./config
-COPY dot_env_setup.sh base_setup.sh app_setup.sh ./
+COPY base_setup.sh app_setup.sh ./
 RUN "${APP_DIR}/base_setup.sh"
 RUN "${APP_DIR}/app_setup.sh"
 # user scripts

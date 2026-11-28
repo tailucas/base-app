@@ -1,12 +1,17 @@
 services:
   app:
+    # Runtime contract for this stack, mirroring the derived projects: the app
+    # resolves credentials at runtime via tailucas_pylib.creds, which needs
+    # OP_CONNECT_HOST, OP_CONNECT_TOKEN and OP_VAULT in `.env` (mode 0600).
+    #
+    # Compose `secrets:` is deliberately NOT used. It resolves OP_* from the
+    # exporting shell, so `docker compose up` only worked for a human with the
+    # tokens in their environment -- an unattended deploy runner has none.
+    #
+    # `.env` is written by `make configure` (`dot_env` from tailucas-pylib),
+    # which needs no image build. Never bake credentials into this file or into
+    # `base.env`: the image is published to a registry.
     env_file: ".env"
-    environment:
-      - OP_CONNECT_HOST=${OP_CONNECT_HOST:-http://host.docker.internal:8080}
-    secrets:
-      - op_service_account_token
-      - op_connect_token
-      - op_vault
     image: "${CONTAINER_NAME}"
     restart: unless-stopped
     stop_grace_period: 45s
@@ -26,10 +31,3 @@ services:
       - ./data:/data
     extra_hosts:
         - "host.docker.internal:host-gateway"
-secrets:
-    op_service_account_token:
-        environment: OP_SERVICE_ACCOUNT_TOKEN
-    op_connect_token:
-        environment: OP_CONNECT_TOKEN
-    op_vault:
-        environment: OP_VAULT
