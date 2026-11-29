@@ -16,7 +16,7 @@ Enough talk! What do I get?
 * Multi-language support: Python (with [uv][uv-url] dependency management), Java (Amazon Corretto 26 via SDKMan), and Rust (workspace with `rapp` and `rlib` crates).
 * Powerful threading and inter-thread data handling via [ZeroMQ][zmq-url] with significant resilience to unchecked thread death.
 * Sample [Healthchecks][healthchecks-url] integration with built-in cron job orchestration.
-* Pre-configured process control using [supervisor](http://supervisord.org/).
+* Pre-configured process control using [supervisor](http://supervisord.org/), including a control socket and a container health probe (`healthcheck.sh`) that derived images inherit as a `HEALTHCHECK`.
 * Automatic syslog configuration to log to the Docker host rsyslog.
 * Support for AWS-CLI if appropriate AWS environment variables are present (e.g., `AWS_DEFAULT_REGION`).
 * Support for [Cronitor][cronitor-url] health check monitoring via configuration.
@@ -45,7 +45,8 @@ The project is organized into multiple language components:
 * Built as part of container initialization (see [rust_setup.sh](rust_setup.sh))
 
 **Configuration & Orchestration**
-* `config/supervisord.conf`: Process supervision configuration for running multiple services
+* `config/supervisord.conf`: Process supervision configuration for running multiple services, including the `[unix_http_server]` control socket that `healthcheck.sh` (and `supervisorctl`) use
+* `healthcheck.sh`: Container health probe, inherited as a `HEALTHCHECK` by derived images
 * `config/app.conf`: Application configuration with credential references
 * `config/cron/`: Crontab entries for scheduled jobs
 * `entrypoint.sh`: Orchestrates base setup, app setup, and supervisor startup
@@ -120,12 +121,19 @@ The key extension seams a fork must understand:
   `app_setup.sh` are the fork's override points (shipped as empty stubs). Put
   your own startup logic there so upstream template changes merge cleanly.
   See [`.clinerules/container.md`](.clinerules/container.md).
-* **Supervised programs via feature flags.** `config/supervisord.conf` is a
-  sample file with no active programs. `base_entrypoint.sh` appends one
-  `[program:*]` block per enabled runtime, gated by `NO_PYTHON_APP`,
-  `RUN_RUST_APP`, `RUN_JAVA_APP`, `RUN_GO_APP`, and `NO_CRON`. Add your own
-  program the same way — append a guarded block in `app_entrypoint.sh`, never
-  edit the sample file. See [`.clinerules/container.md`](.clinerules/container.md).
+* **Supervised programs via feature flags.** `config/supervisord.conf` carries
+  the runtime contract and the control socket but no active programs.
+  `base_entrypoint.sh` appends one `[program:*]` block per enabled runtime,
+  gated by `NO_PYTHON_APP`, `RUN_RUST_APP`, `RUN_JAVA_APP`, `RUN_GO_APP`, and
+  `NO_CRON`. Add your own program the same way — append a guarded block in
+  `app_entrypoint.sh`, never edit the sample file. See
+  [`.clinerules/container.md`](.clinerules/container.md).
+* **Container health.** `healthcheck.sh` reports every supervised program's state
+  and exits non-zero unless all are `RUNNING`; the image declares it as a
+  `HEALTHCHECK`, so `docker ps` shows `(healthy)` without any compose change, and
+  a deploy can assert `State.Health.Status` instead of grepping log text. Set
+  `HEALTHZ_URL` to add an HTTP probe for apps that expose an endpoint. See
+  [`.clinerules/container.md`](.clinerules/container.md) §8.
 * **Configuration & secrets.** Secrets and configuration are resolved at
   container start from 1Password Secrets Automation, through `.env`, into
   interpolated `%(VAR)s` templates. To substitute a different secret store,

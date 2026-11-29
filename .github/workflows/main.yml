@@ -1,9 +1,12 @@
-name: 'build' 
+name: 'build'
+# This project's branch is `master`; the previous `main` filter matched nothing,
+# so the image was only ever published by a manual `workflow_dispatch`. Keep the
+# branch name in step with the repository's default branch.
 on:
   workflow_dispatch:
   push:
     branches:
-      - main
+      - master
 
 env:
   CONTAINER_NAME: tailucas/base-app
@@ -43,6 +46,8 @@ jobs:
           platforms: linux/amd64,linux/arm64
           tags: |
             ghcr.io/${{ env.CONTAINER_NAME }}:latest
+            ghcr.io/${{ env.CONTAINER_NAME }}:${{ github.sha }}
             docker.io/${{ env.CONTAINER_NAME }}:latest
+            docker.io/${{ env.CONTAINER_NAME }}:${{ github.sha }}
           cache-from: type=registry,ref=ghcr.io/${{ env.CONTAINER_NAME }}:buildcache
           cache-to: type=registry,ref=ghcr.io/${{ env.CONTAINER_NAME }}:buildcache,mode=max

@@ -89,6 +89,7 @@ COPY app_entrypoint.sh \
     entrypoint.sh \
     base_job.sh \
     healthchecks_heartbeat.sh \
+    healthcheck.sh \
     connect_to_app.sh \
     README.md \
     ./
@@ -114,4 +115,12 @@ COPY --chown=app:app rapp ./rapp
 COPY --chown=app:app rlib ./rlib
 # example HTTP backend
 # EXPOSE 8080
+
+# Container health: every supervised program must be RUNNING. This is inherited by
+# every derived image, so `docker ps` shows a status and a deploy can assert on it
+# instead of grepping supervisord's log messages. Set HEALTHZ_URL to add an HTTP
+# probe for apps that expose one (see healthcheck.sh).
+HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=3 \
+  CMD ["/opt/app/healthcheck.sh"]
+
 CMD ["/opt/app/entrypoint.sh"]

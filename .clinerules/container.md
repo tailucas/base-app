@@ -58,8 +58,9 @@ changes can be merged without conflict.
 ## 3. supervisord program generation via feature flags
 
 `config/supervisord.conf` is a **sample/comment file** — it contains no active
-`[program:*]` sections. The actual programs are appended at container start by
-`base_entrypoint.sh`, each guarded by an environment feature flag:
+`[program:*]` sections (its one active section is the `[unix_http_server]`
+control socket described in §8). The actual programs are appended at container
+start by `base_entrypoint.sh`, each guarded by an environment feature flag:
 
 | Flag | Program | Command |
 |---|---|---|
@@ -131,3 +132,31 @@ Python is managed by `uv`; Rust via `rustup`; Go via a versioned tarball
 Graceful shutdown is mandatory in every runtime — signal handling and
 resource teardown must be wired so a container stop does not drop in-flight
 work or telemetry.
+
+## 8. Container health
+
+The base image owns the health contract, so derived projects inherit it instead
+of each inventing one:
+
+- **Control socket.** `config/supervisord.conf` enables `[unix_http_server]` at
+  `/data/supervisor.sock` (mode `0700`; supervisord and the probe both run as
+  `app`). The stock sample ships that section commented out, which leaves
+  `supervisorctl` with no channel — so a container whose supervised programs had
+  died looked healthy from outside. supervisord replaces a socket left behind by
+  an unclean shutdown itself (it binds a temp path and unlinks on `EADDRINUSE`),
+  so `/data` needs no cleanup step.
+- **`/opt/app/healthcheck.sh`.** Prints one line — `ok: app=RUNNING
+  cron=RUNNING` or `fail: app=RUNNING ftp=BACKOFF` — and exits non-zero unless
+  every supervised program is `RUNNING`. Set `HEALTHZ_URL` to add an HTTP probe
+  for an app that exposes one (e.g. event-processor's `/api/running`): a RUNNING
+  process says nothing about a wedged thread, an endpoint that answers does.
+- **`HEALTHCHECK` in the Dockerfile.** Every derived image inherits
+  `HEALTHCHECK ... CMD ["/opt/app/healthcheck.sh"]` (30s interval, 120s start
+  period), so `docker ps` shows `(healthy)`/`(unhealthy)` with no per-project
+  compose change, and a deploy can assert `State.Health.Status == healthy`.
+
+**Rule:** assert health through this probe (or `docker exec <cid> supervisorctl
+status`), never by grepping log text: `grep -q` closes the pipe, `docker logs`
+then dies of SIGPIPE, `pipefail` reports that match as a failure, and a
+long-lived container's log also contains history that a no-op deploy did not
+cause (see a derived project's `deploy.md`).
