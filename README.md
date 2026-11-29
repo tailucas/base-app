@@ -262,9 +262,22 @@ The project uses a make-based build system:
 * **.devcontainer**: VS Code dev container configuration with Docker-out-of-Docker, Python, Java, and Rust support
 
 * **GitHub Actions** ([.github/workflows/main.yml](.github/workflows/main.yml)): Automated multi-architecture builds
-  - Builds for `linux/amd64` and `linux/arm64`
-  - Pushes to Docker Hub (`docker.io/tailucas/base-app`) and GitHub Container Registry (`ghcr.io/tailucas/base-app`)
-  - Triggered on push to main branch or manual dispatch
+  - Builds for `linux/amd64` and `linux/arm64` (arm64 is kept for a future move to Graviton)
+  - Pushes to GitHub Container Registry only: `ghcr.io/tailucas/base-app:latest` plus an immutable `:<commit sha>` that derived projects pin
+  - Triggered on push to the `master` branch or manual dispatch
+
+### Consuming the base image (derived projects)
+
+```dockerfile
+ARG BASE_TAG=latest
+FROM ghcr.io/tailucas/base-app:${BASE_TAG}
+```
+
+`ARG` defaults to `latest` so a local `make build` needs no ceremony; CI passes
+the tag from a committed `.base-app-tag`, which makes each derived build
+reproducible and lets a base-image regression be rolled back by one line. The
+`:latest` and `:<commit sha>` tags are both published, and the package is public,
+so a build needs no registry credential.
 
 ### Makefile Features
 
