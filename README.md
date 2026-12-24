@@ -91,7 +91,7 @@ Technologies that help make this package useful:
 [![ZeroMQ][zmq-shield]][zmq-url]
 
 > RabbitMQ is shown above as a *possible* messaging pattern (documented in
-> [`.clinerules/mq.md`](.clinerules/mq.md)), not an active runtime dependency.
+> [`.opencode/rules/mq.md`](.opencode/rules/mq.md)), not an active runtime dependency.
 
 Also:
 
@@ -110,7 +110,7 @@ Also:
 This project is a **template**: the [various projects][tailucas-url] that
 derive from it reuse the same skeleton rather than copying bespoke code. The
 canonical, machine-readable guidance for a fork lives in the
-[`.clinerules/`](.clinerules/) directory — this README is the summary; those
+[`.opencode/rules/`](.opencode/rules/) directory — this README is the summary; those
 files are the contract. See the [Extension Points](#extension-points) table
 below for the full map.
 
@@ -120,45 +120,45 @@ The key extension seams a fork must understand:
   template's contract — do not edit them. `app_entrypoint.sh` and
   `app_setup.sh` are the fork's override points (shipped as empty stubs). Put
   your own startup logic there so upstream template changes merge cleanly.
-  See [`.clinerules/container.md`](.clinerules/container.md).
+  See [`.opencode/rules/container.md`](.opencode/rules/container.md).
 * **Supervised programs via feature flags.** `config/supervisord.conf` carries
   the runtime contract and the control socket but no active programs.
   `base_entrypoint.sh` appends one `[program:*]` block per enabled runtime,
   gated by `NO_PYTHON_APP`, `RUN_RUST_APP`, `RUN_JAVA_APP`, `RUN_GO_APP`, and
   `NO_CRON`. Add your own program the same way — append a guarded block in
   `app_entrypoint.sh`, never edit the sample file. See
-  [`.clinerules/container.md`](.clinerules/container.md).
+  [`.opencode/rules/container.md`](.opencode/rules/container.md).
 * **Container health.** `healthcheck.sh` reports every supervised program's state
   and exits non-zero unless all are `RUNNING`; the image declares it as a
   `HEALTHCHECK`, so `docker ps` shows `(healthy)` without any compose change, and
   a deploy can assert `State.Health.Status` instead of grepping log text. Set
   `HEALTHZ_URL` to add an HTTP probe for apps that expose an endpoint. See
-  [`.clinerules/container.md`](.clinerules/container.md) §8.
+  [`.opencode/rules/container.md`](.opencode/rules/container.md) §8.
 * **Configuration & secrets.** Secrets and configuration are resolved at
   container start from 1Password Secrets Automation, through `.env`, into
   interpolated `%(VAR)s` templates. To substitute a different secret store,
   preserve the same boundary — a `dot_env` that emits `KEY=value` lines and a
   `cred_tool`-equivalent entry point. `.env` generation needs no container:
   `make configure` runs `dot_env` from `tailucas-pylib` via `uv`. See
-  [`.clinerules/config.md`](.clinerules/config.md).
+  [`.opencode/rules/config.md`](.opencode/rules/config.md).
 * **Build graph.** The `Makefile` models artifacts as file targets so repeated
   invocations skip up-to-date work. Preserve its conventions when adding or
-  removing a runtime. See [`.clinerules/build.md`](.clinerules/build.md).
+  removing a runtime. See [`.opencode/rules/build.md`](.opencode/rules/build.md).
 
 ### Extension Points
 
 Each concern is documented in a dedicated rule file under
-[`.clinerules/`](.clinerules/):
+[`.opencode/rules/`](.opencode/rules/):
 
 | Concern | Rule file |
 |---|---|
-| Coding standards & posture | [`.clinerules/coding.md`](.clinerules/coding.md) |
-| Container lifecycle & process management | [`.clinerules/container.md`](.clinerules/container.md) |
-| Build system & multi-language toolchains | [`.clinerules/build.md`](.clinerules/build.md) |
-| Configuration & secrets management | [`.clinerules/config.md`](.clinerules/config.md) |
-| Structured logging | [`.clinerules/logging.md`](.clinerules/logging.md) |
-| Messaging (ZeroMQ / RabbitMQ / MQTT) | [`.clinerules/mq.md`](.clinerules/mq.md) |
-| Observability (OpenTelemetry) | [`.clinerules/observability.md`](.clinerules/observability.md) |
+| Coding standards & posture | [`.opencode/rules/coding.md`](.opencode/rules/coding.md) |
+| Container lifecycle & process management | [`.opencode/rules/container.md`](.opencode/rules/container.md) |
+| Build system & multi-language toolchains | [`.opencode/rules/build.md`](.opencode/rules/build.md) |
+| Configuration & secrets management | [`.opencode/rules/config.md`](.opencode/rules/config.md) |
+| Structured logging | [`.opencode/rules/logging.md`](.opencode/rules/logging.md) |
+| Messaging (ZeroMQ / RabbitMQ / MQTT) | [`.opencode/rules/mq.md`](.opencode/rules/mq.md) |
+| Observability (OpenTelemetry) | [`.opencode/rules/observability.md`](.opencode/rules/observability.md) |
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

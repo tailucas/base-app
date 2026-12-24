@@ -14,7 +14,7 @@ import java.util.Map;
  * OpenTelemetry SDK bootstrap driven entirely by the standard OTEL_* environment
  * variables (OTEL_EXPORTER_OTLP_ENDPOINT, OTEL_EXPORTER_OTLP_PROTOCOL,
  * OTEL_SERVICE_NAME, OTEL_RESOURCE_ATTRIBUTES, OTEL_SDK_DISABLED, ...).
- * See .clinerules/observability.md for the project conventions.
+ * See .opencode/rules/observability.md for the project conventions.
  */
 final class OtelSupport {
 
