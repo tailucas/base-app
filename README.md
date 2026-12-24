@@ -192,7 +192,7 @@ Install these tools and make sure that they are on the environment `$PATH`.
    Your 1Password Secrets Automation vault must contain an entry called `ENV.base_app` with these minimum keys:
    * `DEVICE_NAME`: For container naming. Default: `base-app`
    * `APP_NAME`: Application name for logging. Default: `base_app`
-   * `OP_CONNECT_HOST`, `OP_CONNECT_TOKEN`, `OP_CONNECT_VAULT`: 1Password Connect server configuration
+   * `OP_CONNECT_HOST`, `OP_CONNECT_TOKEN`, `OP_VAULT`: 1Password Connect server configuration
    * `HC_PING_URL`: [Healthchecks][healthchecks-url] URL for health check status reporting
    * `CRONITOR_MONITOR_KEY`: [Cronitor][cronitor-url] API key for cron job monitoring (optional)
 
