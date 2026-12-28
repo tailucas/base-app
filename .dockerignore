@@ -1,0 +1,24 @@
+# Keep the build context small: this repo is built on every push by CI, and
+# every ignored megabyte is upload time. Nothing here is needed by the
+# Dockerfile.
+.git
+.github
+.devcontainer
+.venv
+data
+target
+dist
+build
+*.egg-info
+__pycache__
+*.py[cod]
+.mypy_cache
+.pytest_cache
+.ruff_cache
+.cache
+# never ship local credentials into a build context
+.env
+*.env.bak
+# Maven byproducts
+dependency-reduced-pom.xml
+pom.xml.versionsBackup

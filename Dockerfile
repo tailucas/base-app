@@ -16,9 +16,12 @@ RUN bash -c "source $SDKMAN_DIR/bin/sdkman-init.sh && sdk install maven"
 ENV PATH "${PATH}:$HOME/.local/bin:$HOME/.cargo/bin:${JAVA_HOME}/bin:${SDKMAN_DIR}/candidates/maven/current/bin:/usr/local/go/bin"
 # app setup
 WORKDIR "${APP_DIR}"
-# prepare source
-COPY src ./src/
+# dependency manifest first (rarely changes — cached unless pom.xml is touched)
 COPY java_setup.sh pom.xml rules.xml ./
+# pre-download all Maven dependencies (layer cached unless pom.xml changes)
+RUN mvn --no-transfer-progress dependency:go-offline
+# source code (changes most frequently — only invalidates compile, not download)
+COPY src ./src/
 RUN "${APP_DIR}/java_setup.sh"
 
 ###############################################################################
@@ -58,7 +61,7 @@ ENV APP_DIR /opt/app
 ENV UV_NO_DEFAULT_GROUPS=1
 ENV SDKMAN_DIR="${APP_DIR}/.sdkman"
 ENV JAVA_HOME="${SDKMAN_DIR}/candidates/java/current"
-ENV PATH "${PATH}:${HOME}/.local/bin:${HOME}/.cargo/bin:${JAVA_HOME}/bin:/usr/local/go/bin"
+ENV PATH "${PATH}:${HOME}/.local/bin:${HOME}/.cargo/bin:${JAVA_HOME}/bin:${SDKMAN_DIR}/candidates/maven/current/bin:/usr/local/go/bin"
 # copy SDKMAN + Java + Maven from the builder stage (avoids re-downloading)
 COPY --from=builder "${SDKMAN_DIR}" "${SDKMAN_DIR}"
 # create no-password run-as user
@@ -78,8 +81,9 @@ RUN chown -R app:app "${APP_DIR}/"
 RUN chown -R app:app "${HOME}/"
 # app setup
 WORKDIR "$APP_DIR"
-# configuration
-COPY config ./config
+# configuration: cron + supervisord contract needed before app_setup
+COPY config/cron ./config/cron
+COPY config/supervisord.conf ./config/supervisord.conf
 COPY base_setup.sh app_setup.sh ./
 RUN "${APP_DIR}/base_setup.sh"
 RUN "${APP_DIR}/app_setup.sh"
@@ -93,12 +97,11 @@ COPY app_entrypoint.sh \
     connect_to_app.sh \
     README.md \
     ./
-# Go toolchain (still root)
+# Go toolchain (still root): install before copying source so source edits
+# do not re-trigger the toolchain download.
 COPY go_setup.sh ./
-COPY internal ./internal
 RUN "${APP_DIR}/go_setup.sh"
-# Java fat jar (root-owned OK for read-only at runtime)
-COPY --from=builder "${APP_DIR}/target/app-0.1.0-jar-with-dependencies.jar" ./app.jar
+COPY internal ./internal
 # switch to run user now because uv does not use the environment to infer
 USER app
 # Rust toolchain (cached unless rust_setup.sh changes)
@@ -109,10 +112,16 @@ COPY --chown=app:app python_setup.sh pyproject.toml ./
 COPY --chown=app:app uv.lock ./
 COPY --chown=app:app app ./app
 RUN "${APP_DIR}/python_setup.sh"
+# Java fat jar (root-owned OK for read-only at runtime) - copied late so a
+# Java change does not invalidate the Rust/Python setup layers above.
+COPY --from=builder "${APP_DIR}/target/app-0.1.0-jar-with-dependencies.jar" ./app.jar
 # Fast source COPYs (no RUN, cheap to invalidate)
 COPY --chown=app:app Cargo.toml Cargo.lock ./
 COPY --chown=app:app rapp ./rapp
 COPY --chown=app:app rlib ./rlib
+# Remaining config (frequent edits, cheap to invalidate)
+COPY --chown=app:app config/app.conf ./config/app.conf
+COPY --chown=app:app config/aws-config ./config/aws-config
 # example HTTP backend
 # EXPOSE 8080
 
