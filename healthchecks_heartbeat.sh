@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 set -u
 
 . <(sed 's/^/export /' /opt/app/cron.env)
