@@ -45,6 +45,8 @@ jobs:
           # arm64 is kept for a future move to Graviton; it roughly doubles the
           # build time (QEMU) and is not consumed by the current amd64 fleet.
           platforms: linux/amd64,linux/arm64
+          build-args: |
+            GITHUB_ACTIONS=true
           tags: |
             ghcr.io/${{ env.CONTAINER_NAME }}:latest
             ghcr.io/${{ env.CONTAINER_NAME }}:${{ github.sha }}

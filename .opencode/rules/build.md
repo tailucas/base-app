@@ -108,5 +108,7 @@ preserve when adding or removing a runtime.
 Each toolchain has a dedicated `*_setup.sh` run during the Docker build
 (`java_setup.sh`, `python_setup.sh`, `rust_setup.sh`, `go_setup.sh`). Keep
 toolchain installs in these scripts rather than inlining them in the
-Dockerfile; `java_setup.sh` quietens Maven output under `GITHUB_ACTIONS` for
-CI builds.
+Dockerfile; `java_setup.sh` uses `--no-transfer-progress` always and adds `-q`
+under `GITHUB_ACTIONS` for CI builds. Docker does not inherit the runner
+environment, so the builder stage declares `ARG GITHUB_ACTIONS` and the workflow
+passes `GITHUB_ACTIONS=true` as a build arg.
