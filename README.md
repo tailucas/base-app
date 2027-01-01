@@ -13,7 +13,7 @@ This Docker application was created by factoring out many reusable code artifact
 Enough talk! What do I get?
 
 * An Ubuntu-based Docker application specifically designed to act as a Docker base image for derived applications, or can be run standalone. This includes boilerplate entrypoint scripts (`base_entrypoint.sh`, `app_entrypoint.sh`) that can be easily overridden.
-* Multi-language support: Python (with [uv][uv-url] dependency management), Java (Amazon Corretto 26 via SDKMan), and Rust (workspace with `rapp` and `rlib` crates).
+* Multi-language support: Python (with [uv][uv-url] dependency management), Java (Amazon Corretto 26 via SDKMan), Go (`internal/`), and Rust (workspace with `rapp` and `rlib` crates).
 * Powerful threading and inter-thread data handling via [ZeroMQ][zmq-url] with significant resilience to unchecked thread death.
 * Sample [Healthchecks][healthchecks-url] integration with built-in cron job orchestration.
 * Pre-configured process control using [supervisor](http://supervisord.org/), including a control socket and a container health probe (`healthcheck.sh`) that derived images inherit as a `HEALTHCHECK`.
@@ -263,6 +263,15 @@ The project uses a make-based build system:
     - `golang` (Go only)
   - User `app` (UID 999) runs the application with appropriate permissions
 
+* **Published image variants** (multi-arch `linux/amd64`, `linux/arm64`; compressed sizes for the amd64 manifest):
+
+  | Variant tag | Contents | Approx. size |
+  |---|---|---|
+  | `python` | Python + Rust | ~659 MB |
+  | `python-java` | Python + Rust + Java | ~1133 MB |
+  | `python-golang` | Python + Rust + Go | ~723 MB |
+  | `golang` | Go only | ~277 MB |
+
 * **.devcontainer**: VS Code dev container configuration with Docker-out-of-Docker, Python, Java, and Rust support
 
 * **GitHub Actions** ([.github/workflows/main.yml](.github/workflows/main.yml)): Automated multi-architecture builds
@@ -279,8 +288,9 @@ FROM ghcr.io/tailucas/base-app:${BASE_TAG}
 `ARG` defaults to `latest` so a local `make build` needs no ceremony; CI passes
 the tag from a committed `.base-app-tag`, which makes each derived build
 reproducible and lets a base-image regression be rolled back by one line. The
-`:latest` and `:<commit sha>` tags are both published, and the package is public,
-so a build needs no registry credential.
+`:latest` tracks the `python` variant and `:<variant>-<commit sha>` tags (e.g.
+`:python-java-<commit sha>`) are published for each variant, and the package is
+public, so a build needs no registry credential.
 
 ### Makefile Features
 
