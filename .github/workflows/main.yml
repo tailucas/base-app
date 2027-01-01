@@ -11,6 +11,10 @@ on:
 env:
   CONTAINER_NAME: tailucas/base-app
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
   build-python:
     runs-on: ubuntu-latest
