@@ -281,16 +281,24 @@ The project uses a make-based build system:
 ### Consuming the base image (derived projects)
 
 ```dockerfile
-ARG BASE_TAG=latest
+ARG BASE_TAG=python
 FROM ghcr.io/tailucas/base-app:${BASE_TAG}
 ```
 
-`ARG` defaults to `latest` so a local `make build` needs no ceremony; CI passes
-the tag from a committed `.base-app-tag`, which makes each derived build
-reproducible and lets a base-image regression be rolled back by one line. The
-`:latest` tracks the `python` variant and `:<variant>-<commit sha>` tags (e.g.
-`:python-java-<commit sha>`) are published for each variant, and the package is
-public, so a build needs no registry credential.
+Choose the variant that matches the image's toolchain needs (`python`,
+`python-java`, `python-golang`, or `golang`) and pin the committed
+`.base-app-tag` to `:<variant>-<commit sha>` (e.g.
+`python-java-<commit sha>`); CI and the derived `make build` pass that tag, so
+each build is reproducible and a base-image regression is rolled back by one
+line. The `ARG` default covers a bare `docker build`. `:latest` tracks the
+`python` variant only, and the package is public, so a build needs no registry
+credential.
+
+Variants provide **toolchains only**. They do not enable `RUN_JAVA_APP=true`
+or `RUN_GO_APP=true`, so a derived image must opt into those supervised
+programs explicitly (or use its own `app_entrypoint.sh`). This keeps a derived
+image's healthcheck from failing on an inherited demo program that is not
+meant to stay running.
 
 ### Makefile Features
 

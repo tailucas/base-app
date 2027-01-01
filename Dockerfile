@@ -136,7 +136,8 @@ FROM python-base AS python
 
 ###############################################################################
 
-# Python + Java final image.
+# Python + Java final image. Variants add toolchains only: derived images opt
+# into the supervised Java program themselves with ENV RUN_JAVA_APP=true.
 FROM python-base AS python-java
 USER root
 # copy SDKMAN + Java + Maven from the builder stage (avoids re-downloading)
@@ -144,12 +145,11 @@ COPY --from=builder "${SDKMAN_DIR}" "${SDKMAN_DIR}"
 # Java fat jar (root-owned OK for read-only at runtime) - copied late so a
 # Java change does not invalidate the Rust/Python setup layers above.
 COPY --from=builder "${APP_DIR}/target/app-0.1.0-jar-with-dependencies.jar" ./app.jar
-ENV RUN_JAVA_APP=true
 USER app
 
 ###############################################################################
 
-# Python + Go final image.
+# Python + Go final image. Derived images opt into RUN_GO_APP=true themselves.
 FROM python-base AS python-golang
 USER root
 # Go toolchain (still root): install before copying source so source edits
@@ -157,15 +157,14 @@ USER root
 COPY go_setup.sh ./
 RUN "${APP_DIR}/go_setup.sh"
 COPY internal ./internal
-ENV RUN_GO_APP=true
 USER app
 
 ###############################################################################
 
 # Go-only final image: Go toolchain only, no Python/Java/Rust.
 FROM runtime-base AS golang
+# No Python toolchain: suppress the base image's default Python program.
 ENV NO_PYTHON_APP=true
-ENV RUN_GO_APP=true
 USER root
 COPY go_setup.sh ./
 RUN "${APP_DIR}/go_setup.sh"

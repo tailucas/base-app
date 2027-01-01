@@ -34,6 +34,14 @@ Each final image carries only the runtimes it needs; select the variant with
 stay in `builder`; the runtime stages copy the compiled JAR with
 `COPY --from=builder`, never recompile.
 
+**Rule:** variant stages provide toolchains only and must not set
+`RUN_JAVA_APP`/`RUN_GO_APP`/`RUN_RUST_APP`. Those flags are inherited by every
+derived image and change its runtime contract: a derived image using
+`python-java` just for the Maven build will otherwise supervise the base JAR as
+`japp`, and `healthcheck.sh` fails as soon as it exits. Derived images opt in
+explicitly; `golang` keeps only `NO_PYTHON_APP=true` because it has no Python
+toolchain at all.
+
 ## 2. Entrypoint layering (the override seam)
 
 The container's `CMD` is `/opt/app/entrypoint.sh`, which sources two scripts
