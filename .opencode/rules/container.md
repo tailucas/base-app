@@ -17,16 +17,22 @@ template's core scripts. This file documents the container lifecycle and the
 
 ## 1. Multi-stage build
 
-The `Dockerfile` has two stages:
+The `Dockerfile` has a `builder` stage plus a common `runtime-base` stage and
+four final variant stages:
 
 - **`builder`** — installs SDKMAN + Java + Maven, compiles the Java app, and
   produces the fat JAR (`target/app-0.1.0-jar-with-dependencies.jar`).
-- **runtime** — installs all four language toolchains, runs the setup scripts,
-  and copies only the JAR out of the builder stage.
+- **`runtime-base`** — Ubuntu + core tooling + the `app` user and the
+  template entrypoint/setup contract. No language toolchains.
+- **`python`** (Python-only) — `runtime-base` + Rust + uv/Python.
+- **`python-java`** — `python` + Java (SDKMAN) + `app.jar`.
+- **`python-golang`** — `python` + the Go toolchain.
+- **`golang`** (Golang-only) — `runtime-base` + the Go toolchain only.
 
-Keep the runtime image free of build toolchains: anything that only produces
-an artifact belongs in `builder`. The runtime stage copies the compiled JAR
-with `COPY --from=builder`, never recompiles.
+Each final image carries only the runtimes it needs; select the variant with
+`docker build --target <stage>` (CI builds them in parallel). Build toolchains
+stay in `builder`; the runtime stages copy the compiled JAR with
+`COPY --from=builder`, never recompile.
 
 ## 2. Entrypoint layering (the override seam)
 

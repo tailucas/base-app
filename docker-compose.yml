@@ -17,6 +17,9 @@ services:
     stop_grace_period: 45s
     build:
       context: .
+      # Default to the Python-only variant for local builds. Override with
+      # `target: python-java` / `python-golang` / `golang` as needed.
+      target: python
       args:
         LANG: "${LANG:-en_ZA.UTF-8}"
         LANGUAGE: "${LANGUAGE:-en_ZA}"

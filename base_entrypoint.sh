@@ -2,7 +2,7 @@
 set -eu
 set -o pipefail
 
-if [ -f /opt/app/config/app.conf ]; then
+if [ -f /opt/app/config/app.conf ] && command -v uv >/dev/null 2>&1; then
   uv run --frozen --no-sync config_interpol < /opt/app/config/app.conf > /opt/app/app.conf
 fi
 cp /opt/app/config/supervisord.conf /opt/app/supervisord.conf
@@ -18,7 +18,7 @@ fi
 printenv | sed 's/=\(.*\)/="\1"/' >> /opt/app/cron.env
 
 # set AWS config
-if [ -n "${AWS_DEFAULT_REGION:-}" ]; then
+if [ -n "${AWS_DEFAULT_REGION:-}" ] && command -v uv >/dev/null 2>&1; then
   # AWS configuration (no tee for secrets)
   uv run --frozen --no-sync config_interpol < /opt/app/config/aws-config > /home/app/.aws/config
 fi

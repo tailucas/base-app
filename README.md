@@ -256,16 +256,19 @@ The project uses a make-based build system:
 
 * **[Dockerfile](Dockerfile)**: Multi-stage Docker build
   - **Builder stage**: Compiles Java artifacts using Maven and Amazon Corretto 26
-  - **Runtime stage**: Ubuntu-based with Java, Python 3.14+, Rust, supervisor, cron, and syslog support
+  - **Runtime stages**: A common `runtime-base` (Ubuntu + core tooling) plus four final variants that carry only the runtimes they need:
+    - `python` (Python + Rust)
+    - `python-java` (Python + Rust + Java)
+    - `python-golang` (Python + Rust + Go)
+    - `golang` (Go only)
   - User `app` (UID 999) runs the application with appropriate permissions
 
 * **.devcontainer**: VS Code dev container configuration with Docker-out-of-Docker, Python, Java, and Rust support
 
 * **GitHub Actions** ([.github/workflows/main.yml](.github/workflows/main.yml)): Automated multi-architecture builds
-  - Builds for `linux/amd64` and `linux/arm64` (arm64 is kept for a future move to Graviton)
-  - Pushes to GitHub Container Registry only: `ghcr.io/tailucas/base-app:latest` plus an immutable `:<commit sha>` that derived projects pin
+  - Builds the four image variants (`python`, `python-java`, `python-golang`, `golang`) in parallel jobs for `linux/amd64` and `linux/arm64` (arm64 is kept for a future move to Graviton)
+  - Pushes to GitHub Container Registry only: `ghcr.io/tailucas/base-app:<variant>` plus an immutable `:<variant>-<commit sha>` that derived projects pin; `:latest` tracks the `python` variant
   - Triggered on push to the `master` branch or manual dispatch
-
 ### Consuming the base image (derived projects)
 
 ```dockerfile
